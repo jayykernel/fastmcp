@@ -153,7 +153,16 @@ def _parse_mcp_config(path: Path, source: str) -> list[DiscoveredServer]:
     if not isinstance(data, dict) or "mcpServers" not in data:
         return []
 
-    return _parse_mcp_servers(data["mcpServers"], source=source, config_path=path)
+    servers = data["mcpServers"]
+    if not isinstance(servers, dict):
+        logger.warning(
+            "Invalid mcpServers in %s: expected an object, got %s",
+            path,
+            type(servers).__name__,
+        )
+        return []
+
+    return _parse_mcp_servers(servers, source=source, config_path=path)
 
 
 def _scan_claude_desktop() -> list[DiscoveredServer]:

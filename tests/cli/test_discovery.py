@@ -808,6 +808,23 @@ def _suppress_user_scanners(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> 
 
 
 class TestDiscoverServers:
+    @pytest.mark.parametrize("invalid_servers", [[{"command": "python"}], "invalid", 42])
+    def test_invalid_editor_config_does_not_abort_project_discovery(
+        self,
+        invalid_servers: Any,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        _write_config(tmp_path / "mcp.json", {"mcpServers": {"demo": {"command": "python"}}})
+        _write_config(tmp_path / ".cursor" / "mcp.json", {"mcpServers": invalid_servers})
+        _suppress_user_scanners(monkeypatch, tmp_path)
+
+        servers = discover_servers(start_dir=tmp_path)
+
+        assert "Invalid mcpServers" in caplog.text
+        assert [(server.source, server.name) for server in servers] == [("project", "demo")]
+
     def test_skips_non_utf8_cursor_config(
         self,
         tmp_path: Path,
